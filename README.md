@@ -228,13 +228,13 @@ sequenceDiagram
 | **SCAN CLASSIC** | Discovers nearby BR/EDR devices using Android's `startDiscovery` API. Loops up to 5 scan cycles to maximize coverage. |
 | **SCAN BLE** | Passively listens for BLE advertisement packets via `BluetoothLeScanner`. |
 
-Paired devices are loaded automatically from the local Bluetooth bond cache on startup and shown via the **Paired** toggle.
+Paired devices are loaded automatically from the local Bluetooth bond cache on startup and shown via the **Paired** toggle. **ANALYSE** opens GATT for BLE-only devices and Classic analysis for Classic-only devices. If Android reports a dual-mode or unknown device, choose **BLE (GATT)** or **Classic**.
 
 ---
 
 ### Classic Analysis (RFCOMM)
 
-Tap **ANALYSE** on any Classic or Paired device to open the RFCOMM Channel Analysis.
+Tap **ANALYSE** on a Classic device to open the RFCOMM Channel Analysis.
 
 #### Channel Enumeration
 

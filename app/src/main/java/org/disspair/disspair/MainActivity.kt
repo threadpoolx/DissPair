@@ -72,7 +72,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 // --- Data Models ---
-data class DeviceItem(val name: String, val mac: String, val type: String, val rssi: Int, val deviceClass: Int? = null, val hasSpp: Boolean = false)
 data class ChannelUI(val channel: Int, val authType: String, val isSecure: Boolean)
 
 data class BleServiceUI(
@@ -245,14 +244,25 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             activeAnalysisDevice?.let { device ->
-                                if (device.type == "BLE") {
-                                    BleAnalysisOverlay(device, onClose = { activeAnalysisDevice = null })
-                                } else {
-                                    ClassicAnalysisOverlay(device, onClose = {
+                                var mode by remember(device) { mutableStateOf(device.analysisMode) }
+                                when (mode) {
+                                    AnalysisMode.GATT -> BleAnalysisOverlay(device, onClose = { activeAnalysisDevice = null })
+                                    AnalysisMode.CLASSIC -> ClassicAnalysisOverlay(device, onClose = {
                                         activeFloodJob?.cancel();
                                         try { activeRfcommSocket?.close() } catch(e: Exception) { e.printStackTrace() }
                                         activeAnalysisDevice = null
                                     })
+                                    AnalysisMode.CHOOSE -> AlertDialog(
+                                        onDismissRequest = { activeAnalysisDevice = null },
+                                        title = { Text("Choose connection") },
+                                        text = { Text("How should DissPair connect to ${device.name}?") },
+                                        confirmButton = {
+                                            TextButton(onClick = { mode = AnalysisMode.GATT }) { Text("BLE (GATT)") }
+                                        },
+                                        dismissButton = {
+                                            TextButton(onClick = { mode = AnalysisMode.CLASSIC }) { Text("Classic") }
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -355,13 +365,16 @@ class MainActivity : ComponentActivity() {
             }
 
             bonded.forEach { d ->
+                val bluetoothType = d.type
                 val btClass = d.bluetoothClass?.deviceClass
                 val uuids = d.uuids
                 val hasSpp = uuids?.any { u -> u.uuid.toString().contains("00001101", ignoreCase = true) } ?: false
 
                 withContext(Dispatchers.Main) {
                     if (foundDevices.none { it.mac == d.address }) {
-                        foundDevices.add(DeviceItem(d.name ?: "Unknown", d.address, "PAIRED", 0, btClass, hasSpp))
+                        foundDevices.add(
+                            DeviceItem(d.name ?: "Unknown", d.address, "PAIRED", 0, btClass, hasSpp, bluetoothType)
+                        )
                     }
                 }
             }
